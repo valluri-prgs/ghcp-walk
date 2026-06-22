@@ -11,6 +11,8 @@ import os
 import time
 import requests
 
+from resilience import with_retry, RetryError
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 5
@@ -48,11 +50,16 @@ class NotificationError(Exception):
 
 
 def send_webhook(url: str, payload: dict) -> bool:
-    """POST payload to a webhook URL. Returns True on success."""
+    """POST payload to a webhook URL. Retries up to 3 times with backoff."""
     _validate_webhook(url)
-    response = requests.post(url, json=payload, timeout=DEFAULT_TIMEOUT)
-    response.raise_for_status()
-    return True
+    def _post():
+        response = requests.post(url, json=payload, timeout=DEFAULT_TIMEOUT)
+        response.raise_for_status()
+        return True
+    try:
+        return with_retry(_post, retry_on=(requests.exceptions.RequestException,))
+    except RetryError as exc:
+        raise NotificationError(f"Webhook delivery failed after retries: {url}") from exc
 
 
 def send_email(to: str, subject: str, body: str) -> dict:

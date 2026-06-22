@@ -34,3 +34,39 @@ def test_notify_all_returns_all_receipts():
     receipts = notify_all(channels, {})
     assert len(receipts) == 2
     assert all(r["status"] == "delivered" for r in receipts)
+
+
+# ---------------------------------------------------------------------------
+# Validation branch tests added in Ex3 (cover previously-missing lines)
+# ---------------------------------------------------------------------------
+import pytest
+
+@pytest.mark.parametrize("to,subject", [("bad", "Hi"), ("a@b.com", "")])
+def test_send_email_invalid_raises(to, subject):
+    with pytest.raises(ValueError):
+        send_email(to, subject, "body")
+
+
+@pytest.mark.parametrize("phone,msg", [("12345", "Hi"), ("+1", "")])
+def test_send_sms_invalid_raises(phone, msg):
+    with pytest.raises(ValueError):
+        send_sms(phone, msg)
+
+
+def test_send_webhook_invalid_url_raises():
+    with pytest.raises(ValueError):
+        send_webhook("ftp://bad", {})
+
+
+def test_notify_all_webhook_channel():
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status.return_value = None
+    channels = [{"type": "webhook", "url": "https://hook.example.com/n"}]
+    with patch("notification_service.requests.post", return_value=mock_resp):
+        receipts = notify_all(channels, {"event": "test"})
+    assert receipts[0]["status"] == "delivered"
+
+
+def test_notify_all_unknown_channel_skipped():
+    receipts = notify_all([{"type": "fax", "number": "555"}], {})
+    assert receipts == []

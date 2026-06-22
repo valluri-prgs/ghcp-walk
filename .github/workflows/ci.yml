@@ -20,7 +20,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - name: Run tests with coverage
         run: python -m pytest tests/ -v --cov=src --cov-report=term-missing
-      - name: Static analysis
+      - name: Static analysis (pyflakes — hard gate, blocks on findings)
         run: python -m pyflakes src/ tests/
       - name: Coverage soft gate (advisory — does not block merge)
         run: |

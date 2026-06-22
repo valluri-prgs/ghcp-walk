@@ -15,14 +15,36 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT = 5
 
 
+# ---------------------------------------------------------------------------
+# Validation helpers (extracted in Ex3 — behavior unchanged)
+# ---------------------------------------------------------------------------
+
+def _validate_email(to: str, subject: str) -> None:
+    if not to or "@" not in to:
+        raise ValueError("to must be a valid email address")
+    if not subject:
+        raise ValueError("subject must not be empty")
+
+
+def _validate_sms(phone: str, message: str) -> None:
+    if not phone or not phone.startswith("+"):
+        raise ValueError("phone must start with + (E.164 format)")
+    if not message:
+        raise ValueError("message must not be empty")
+
+
+def _validate_webhook(url: str) -> None:
+    if not url or not url.startswith("http"):
+        raise ValueError("url must be a non-empty http/https string")
+
+
 class NotificationError(Exception):
     """Raised when a notification delivery fails."""
 
 
 def send_webhook(url: str, payload: dict) -> bool:
     """POST payload to a webhook URL. Returns True on success."""
-    if not url or not url.startswith("http"):
-        raise ValueError("url must be a non-empty http/https string")
+    _validate_webhook(url)
     response = requests.post(url, json=payload, timeout=DEFAULT_TIMEOUT)
     response.raise_for_status()
     return True
@@ -30,20 +52,14 @@ def send_webhook(url: str, payload: dict) -> bool:
 
 def send_email(to: str, subject: str, body: str) -> dict:
     """Simulate sending an email. Returns a delivery receipt dict."""
-    if not to or "@" not in to:
-        raise ValueError("to must be a valid email address")
-    if not subject:
-        raise ValueError("subject must not be empty")
+    _validate_email(to, subject)
     logger.info("email op=send to=%s subject=%s", to, subject[:40])
     return {"channel": "email", "to": to, "status": "delivered"}
 
 
 def send_sms(phone: str, message: str) -> dict:
     """Simulate sending an SMS. Returns a delivery receipt dict."""
-    if not phone or not phone.startswith("+"):
-        raise ValueError("phone must start with + (E.164 format)")
-    if not message:
-        raise ValueError("message must not be empty")
+    _validate_sms(phone, message)
     logger.info("sms op=send phone=%s", phone)
     return {"channel": "sms", "phone": phone, "status": "delivered"}
 

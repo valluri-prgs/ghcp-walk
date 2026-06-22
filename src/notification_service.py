@@ -7,7 +7,6 @@ BASELINE state: no retry, no contract tests, no coverage enforcement.
 """
 
 import logging
-import time
 import requests
 
 logger = logging.getLogger(__name__)

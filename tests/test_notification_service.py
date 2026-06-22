@@ -1,8 +1,8 @@
 """Baseline tests — happy path only."""
 from unittest.mock import patch, MagicMock
+import pytest
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-import pytest
 from notification_service import send_email, send_sms, send_webhook, notify_all
 
 
@@ -39,7 +39,6 @@ def test_notify_all_returns_all_receipts():
 # ---------------------------------------------------------------------------
 # Validation branch tests added in Ex3 (cover previously-missing lines)
 # ---------------------------------------------------------------------------
-import pytest
 
 @pytest.mark.parametrize("to,subject", [("bad", "Hi"), ("a@b.com", "")])
 def test_send_email_invalid_raises(to, subject):

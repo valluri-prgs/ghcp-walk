@@ -7,6 +7,7 @@ BASELINE state: no retry, no contract tests, no coverage enforcement.
 """
 
 import logging
+import time
 import requests
 
 logger = logging.getLogger(__name__)
@@ -70,6 +71,8 @@ def notify_all(channels: list, payload: dict) -> list:
     Returns list of receipt dicts.
     """
     receipts = []
+    t0 = time.monotonic()
+    logger.info("notify_all op=start channel_count=%d", len(channels))
     for ch in channels:
         ch_type = ch.get("type")
         if ch_type == "email":
@@ -80,5 +83,7 @@ def notify_all(channels: list, payload: dict) -> list:
             receipts.append({"channel": "webhook", "url": ch["url"],
                               "status": "delivered" if send_webhook(ch["url"], payload) else "failed"})
         else:
-            logger.warning("unknown channel type=%s", ch_type)
+            logger.warning("notify_all op=skip unknown_channel_type=%s", ch_type)
+    elapsed_ms = (time.monotonic() - t0) * 1000
+    logger.info("notify_all op=complete delivered=%d elapsed_ms=%.2f", len(receipts), elapsed_ms)
     return receipts

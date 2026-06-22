@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.DS_Store
+htmlcov/
+.coverage
+coverage.xml
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets.json
+credentials.json

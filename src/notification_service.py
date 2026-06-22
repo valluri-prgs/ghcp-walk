@@ -7,12 +7,17 @@ BASELINE state: no retry, no contract tests, no coverage enforcement.
 """
 
 import logging
+import os
 import time
 import requests
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 5
+
+# Feature flag: set NOTIFY_DRY_RUN=1 to log but not actually deliver.
+# Default OFF. Lifecycle: enable for testing, disable for production.
+_DRY_RUN = os.environ.get("NOTIFY_DRY_RUN", "0") == "1"
 
 
 # ---------------------------------------------------------------------------
@@ -53,6 +58,9 @@ def send_webhook(url: str, payload: dict) -> bool:
 def send_email(to: str, subject: str, body: str) -> dict:
     """Simulate sending an email. Returns a delivery receipt dict."""
     _validate_email(to, subject)
+    if _DRY_RUN:
+        logger.info("email op=dry_run to=%s subject=%s", to, subject[:40])
+        return {"channel": "email", "to": to, "status": "dry_run"}
     logger.info("email op=send to=%s subject=%s", to, subject[:40])
     return {"channel": "email", "to": to, "status": "delivered"}
 
@@ -60,6 +68,9 @@ def send_email(to: str, subject: str, body: str) -> dict:
 def send_sms(phone: str, message: str) -> dict:
     """Simulate sending an SMS. Returns a delivery receipt dict."""
     _validate_sms(phone, message)
+    if _DRY_RUN:
+        logger.info("sms op=dry_run phone=%s", phone)
+        return {"channel": "sms", "phone": phone, "status": "dry_run"}
     logger.info("sms op=send phone=%s", phone)
     return {"channel": "sms", "phone": phone, "status": "delivered"}
 

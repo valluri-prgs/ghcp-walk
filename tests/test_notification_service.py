@@ -69,3 +69,31 @@ def test_notify_all_webhook_channel():
 def test_notify_all_unknown_channel_skipped():
     receipts = notify_all([{"type": "fax", "number": "555"}], {})
     assert receipts == []
+
+
+# ---------------------------------------------------------------------------
+# Feature flag tests added in Ex13
+# ---------------------------------------------------------------------------
+
+def test_dry_run_flag_off_delivers():
+    """When NOTIFY_DRY_RUN=0 (default), status is 'delivered'."""
+    import notification_service as ns
+    original = ns._DRY_RUN
+    ns._DRY_RUN = False
+    try:
+        r = send_email("a@b.com", "S", "B")
+        assert r["status"] == "delivered"
+    finally:
+        ns._DRY_RUN = original
+
+
+def test_dry_run_flag_on_skips_delivery():
+    """When NOTIFY_DRY_RUN=1, status is 'dry_run' and no real send occurs."""
+    import notification_service as ns
+    original = ns._DRY_RUN
+    ns._DRY_RUN = True
+    try:
+        r = send_email("a@b.com", "S", "B")
+        assert r["status"] == "dry_run"
+    finally:
+        ns._DRY_RUN = original

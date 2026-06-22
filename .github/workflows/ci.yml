@@ -22,3 +22,15 @@ jobs:
         run: python -m pytest tests/ -v --cov=src --cov-report=term-missing
       - name: Static analysis
         run: python -m pyflakes src/ tests/
+      - name: Coverage soft gate (advisory — does not block merge)
+        run: |
+          python -m pytest tests/ --cov=src --cov-report=term-missing --cov-report=json -q
+          TOTAL=$(python -c "import json; d=json.load(open('coverage.json')); print(int(d['totals']['percent_covered']))")
+          echo "## Coverage: ${TOTAL}%" >> $GITHUB_STEP_SUMMARY
+          echo "Coverage threshold: 80% (advisory only)" >> $GITHUB_STEP_SUMMARY
+          if [ "$TOTAL" -lt 80 ]; then
+            echo "⚠️ Coverage ${TOTAL}% is below 80% — please review gaps" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "✅ Coverage ${TOTAL}% meets the 80% advisory threshold" >> $GITHUB_STEP_SUMMARY
+          fi
+        continue-on-error: true   # soft gate: advisory only, does NOT block merge
